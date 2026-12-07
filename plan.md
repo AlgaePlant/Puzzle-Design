@@ -148,11 +148,8 @@ Step 8: The person bats the balloon
   is now balloon · cat · person · cactus (panels 1–4 in order). The cactus
   used to sit third and pop on arrival, which made the fourth panel
   unreachable. When the balloon lands on the person, they wait a beat, swing,
-  and the balloon leaves on the frame where the raised hand is highest — not
-  at the end of the swing — going the way they are facing: to the next phone
-  if there is one, back the way it came if not. The figure is drawn at the
-  sheet's own scale, one sheet frame to one panel, which is what puts the
-  raised hand level with the balloon.
+  and at the hit send it on the way they are facing: to the next phone if
+  there is one, back the way it came if not.
 - Output: A four-beat trip — balloon, cat reacts, person bats, cactus pops —
   with the person passing the balloon along instead of holding it.
 - Fallback: Same on the laptop.
