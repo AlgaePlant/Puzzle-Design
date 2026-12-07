@@ -83,8 +83,10 @@ const CAT_BACK_MS = 400;     // reversed frames, slow enough to read
 
 /* The person bats the balloon on: quicker than the cat, because it is a pass
    and not a pause. The sheet reads right to left (standing on the right, the
-   hit on the left), so the frames play backwards from the last one. */
+   hit on the left), so the frames play backwards from the last one, and the
+   balloon leaves on the frame where the raised hand is highest. */
 const PERSON_FRAME_MS = 110;
+const PERSON_HIT_FRAME = 1;    // sheet frame 1: the arm overhead, hand highest
 const PERSON_HOLD_MS = 650;    // the hit pose, so the hit reads
 const PERSON_BACK_MS = 600;    // reversed frames, back to standing
 const PERSON_WAIT_MS = 200;    // a beat after the balloon lands
@@ -279,15 +281,16 @@ function personFrame() {
   return rest;
 }
 
-/* The bat itself. Once the swing has reached the hit, the balloon is sent on
-   the way it was already going, or back if there is no phone that way. */
+/* The bat itself. It fires on the frame where the hand is highest, not at the
+   end of the swing, so the balloon leaves from the hand. After that the person
+   follows through to the hit pose with nothing in the air. */
 function tickPerson() {
   if (myPanel !== PERSON_PANEL || !personAt) return;
 
   const meta = stripData && stripData.person;
   if (!meta) { personAt = 0; return; }   // no art: leave the balloon tappable
 
-  const hitAt = (meta.frames - 1) * PERSON_FRAME_MS;
+  const hitAt = (meta.frames - 1 - PERSON_HIT_FRAME) * PERSON_FRAME_MS;
   if (!personBatted && millis() - personAt >= hitAt) {
     personBatted = true;
     batBalloon();
