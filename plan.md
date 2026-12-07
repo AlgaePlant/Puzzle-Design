@@ -141,6 +141,22 @@ Step 7: Playtest 2
   whether they read the balloon's trip as one story. One spoken instruction:
   "tap the side of the screen you want the balloon to fly towards."
 
+Step 8: The person bats the balloon
+
+- Input: Taps that steer the balloon into the person.
+- Transformation: The person's panel swaps places with the cactus, so the row
+  is now balloon · cat · person · cactus (panels 1–4 in order). The cactus
+  used to sit third and pop on arrival, which made the fourth panel
+  unreachable. When the balloon lands on the person, they wait a beat, swing,
+  and at the hit send it on the way they are facing: to the next phone if
+  there is one, back the way it came if not.
+- Output: A four-beat trip — balloon, cat reacts, person bats, cactus pops —
+  with the person passing the balloon along instead of holding it.
+- Fallback: Same on the laptop.
+- Check: the swing is unmistakable on a phone; the balloon leaves as the hand
+  reaches the edge; the person is reachable at all; the second phone still
+  gets the cat and the fourth still gets the cactus.
+
 Later (parked, not built now)
 
 - Manual pairing A/B — built, works, code is parked.

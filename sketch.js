@@ -43,21 +43,25 @@ const GREY = '#8a8a8a';
 const OK = '#2f9e44';
 const BALLOON_INK = [239, 105, 97];
 
-const PANEL_NAMES = ['', 'balloon', 'cat', 'cactus', 'person'];
+/* Panel order is the notional row: balloon, cat, person, cactus. The person
+   has to sit before the cactus, or the balloon pops before it ever reaches
+   them and the slower bat is never seen. */
+const PANEL_NAMES = ['', 'balloon', 'cat', 'person', 'cactus'];
 
-/* Panels 1 and 2 have no still of their own: their art is a strip, so it
-   can move and change frame. */
+/* Panels 1, 2 and 3 have no still of their own: their art is a strip, so it
+   can move and change frame. panel-person.png is kept only as a reference. */
 const PANEL_ART = [
   '',
   null,
   null,
-  'assets/panel-cactus.png?v=2',
-  'assets/panel-person.png?v=2'
+  null,
+  'assets/panel-cactus.png?v=2'
 ];
 const STRIP_FILE = 'assets/strips.json';
 
 const CAT_PANEL = 2;
-const CACTUS_PANEL = 3;
+const PERSON_PANEL = 3;
+const CACTUS_PANEL = 4;
 
 /* Travel is measured in panel widths so it looks the same on any phone.
    0.70 of a width clears the balloon past the edge with room to spare. */
@@ -76,6 +80,14 @@ const BALLOON_FRAME_MS = 170;
 const CAT_FRAME_MS = 170;
 const CAT_HOLD_MS = 1000;    // stays crouched before sitting back up
 const CAT_BACK_MS = 400;     // reversed frames, slow enough to read
+
+/* The person bats the balloon on: quicker than the cat, because it is a pass
+   and not a pause. The sheet reads right to left (standing on the right, the
+   hit on the left), so the frames play backwards from the last one. */
+const PERSON_FRAME_MS = 110;
+const PERSON_HOLD_MS = 650;    // the hit pose, so the hit reads
+const PERSON_BACK_MS = 600;    // reversed frames, back to standing
+const PERSON_WAIT_MS = 200;    // a beat after the balloon lands
 const POP_DELAY_MS = 180;    // a beat after landing, so the arrival reads
 const POP_MS = 360;          // the burst itself
 const RESET_AFTER_POP_MS = 2600;  // then a fresh balloon on panel 1
@@ -106,6 +118,11 @@ let catReactAt = 0;       // when the cat started reacting, 0 when sitting
 let popAt = 0;            // when the balloon pops on the cactus
 let popFrame = 0;         // which balloon frame was showing at that moment
 let resetAt = 0;          // when to put a fresh balloon back on panel 1
+
+let personStrip = null;   // the person frames, only on the person's phone
+let personAt = 0;         // when the swing started, 0 when standing
+let personDir = 1;        // the way the swing faces: where the balloon goes
+let personBatted = false; // the swing has already sent the balloon on
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
@@ -144,6 +161,7 @@ function draw() {
   ageAnim();
   readTrip();
   tickReset();
+  tickPerson();
 
   drawMyPanel();
   drawStatus();
@@ -162,7 +180,9 @@ function drawMyPanel() {
 
   const art = PANEL_ART[myPanel];
 
-  if ((art && panelFailed) || (myPanel === CAT_PANEL && stripFailed)) {
+  if ((art && panelFailed) ||
+      (myPanel === CAT_PANEL && stripFailed) ||
+      (myPanel === PERSON_PANEL && stripFailed)) {
     drawMissingPanel();
   } else if (art && panelImg) {
     const r = coverRect(1080, 1920);
@@ -171,6 +191,7 @@ function drawMyPanel() {
 
   if (myPanel === CAT_PANEL) drawCat();
   if (myPanel === CACTUS_PANEL) drawPop();
+  if (myPanel === PERSON_PANEL) drawPerson();
   drawBalloon();
 }
 
@@ -202,6 +223,88 @@ function catFrame() {
 
   catReactAt = 0;
   return 0;
+}
+
+/* The person's sheet is not cut into panel-sized frames: it is still a wide
+   sheet of six columns, so the source column is placed by the feet. ax is the
+   foot line of each frame, base the ground line, x and y where the ground
+   meets the panel. The sheet's last frame is the person standing. */
+function drawPerson() {
+  const meta = stripData && stripData.person;
+  if (!personStrip || !meta) return;
+
+  const r = coverRect(1080, 1920);
+  const k = r.w / 1080;
+  const f = constrain(personFrame(), 0, meta.frames - 1);
+  const s = meta.scale;
+  const dw = meta.w * s * k;
+  const dh = meta.h * s * k;
+  const dx = r.x + (meta.x - (meta.ax[f] - f * meta.w) * s) * k;
+  const dy = r.y + (meta.y - meta.base * s) * k;
+
+  push();
+  if (personDir < 0) {
+    // Mirrored about the body, not the panel: the swing follows the balloon.
+    translate(2 * (r.x + meta.x * k), 0);
+    scale(-1, 1);
+  }
+  image(personStrip, dx, dy, dw, dh, f * meta.w, 0, meta.w, meta.h);
+  pop();
+}
+
+/* Stand, step in, wind up, hit, hold the hit, then run the frames backwards
+   so the person walks back to standing instead of cutting. */
+function personFrame() {
+  const meta = stripData && stripData.person;
+  if (!meta) return 0;
+
+  const rest = meta.frames - 1;
+  if (!personAt) return rest;
+
+  const t = millis() - personAt;
+  if (t < 0) return rest;
+
+  const forward = meta.frames * PERSON_FRAME_MS;
+  if (t < forward) return rest - floor(t / PERSON_FRAME_MS);
+
+  const hold = t - forward;
+  if (hold < PERSON_HOLD_MS) return 0;
+
+  const back = hold - PERSON_HOLD_MS;
+  if (back < PERSON_BACK_MS) {
+    return constrain(floor(back / (PERSON_BACK_MS / meta.frames)), 0, rest);
+  }
+
+  personAt = 0;
+  return rest;
+}
+
+/* The bat itself. Once the swing has reached the hit, the balloon is sent on
+   the way it was already going, or back if there is no phone that way. */
+function tickPerson() {
+  if (myPanel !== PERSON_PANEL || !personAt) return;
+
+  const meta = stripData && stripData.person;
+  if (!meta) { personAt = 0; return; }   // no art: leave the balloon tappable
+
+  const hitAt = (meta.frames - 1) * PERSON_FRAME_MS;
+  if (!personBatted && millis() - personAt >= hitAt) {
+    personBatted = true;
+    batBalloon();
+  }
+}
+
+/* The bat itself: the balloon leaves the way the person is facing. If that
+   phone has gone in the meantime, it goes back the way it came. */
+function batBalloon() {
+  const onward = myPanel + personDir;
+  const back = myPanel - personDir;
+  const to = panelClaimed(onward) ? onward : (panelClaimed(back) ? back : 0);
+  if (!to) return;   // alone here: the balloon just stays, and a tap can send it
+
+  tripBusy = true;
+  busyAt = millis();
+  shareSet('balloon', { from: myPanel, to: to });
 }
 
 function drawBalloon() {
@@ -361,13 +464,19 @@ function loadArt() {
   if (stripData && !balloonStrip && !stripLoading && !stripFailed) {
     stripLoading = true;
 
-    const jobs = [loadImage('assets/' + stripData.balloon.file)];
-    if (myPanel === CAT_PANEL) jobs.push(loadImage('assets/' + stripData.cat.file));
+    const wantCat = myPanel === CAT_PANEL;
+    const wantPerson = myPanel === PERSON_PANEL && !!stripData.person;
 
-    Promise.all(jobs)
+    const files = [stripData.balloon.file];
+    if (wantCat) files.push(stripData.cat.file);
+    if (wantPerson) files.push(stripData.person.file);
+
+    Promise.all(files.map(function (f) { return loadImage('assets/' + f); }))
       .then(function (imgs) {
         balloonStrip = imgs[0];
-        if (imgs[1]) catStrip = imgs[1];
+        let i = 1;
+        if (wantCat) catStrip = imgs[i++];
+        if (wantPerson) personStrip = imgs[i++];
         stripLoading = false;
       })
       .catch(function () {
@@ -398,12 +507,26 @@ function readTrip() {
   // Whatever the room was doing when we joined is already settled.
   if (first) return;
   // from 0 is the room's first placement, not a journey.
-  if (!trip.from) return;
+  if (!trip.from) {
+    personAt = 0;        // a reset stops a swing that was still running
+    personBatted = false;
+    return;
+  }
 
   const dir = trip.to > trip.from ? 1 : -1;
 
   if (trip.to === myPanel) {
     anim = { kind: 'entry', dir: dir, start: millis() + LEAD_MS, dur: ENTRY_MS };
+
+    // The person waits for the balloon to land, then swings at it. The swing
+    // faces the way the balloon will leave, which is onwards if there is a
+    // phone there and back the way it came if there is not.
+    if (myPanel === PERSON_PANEL) {
+      const onward = panelClaimed(myPanel + dir);
+      personDir = onward ? dir : (panelClaimed(myPanel - dir) ? -dir : dir);
+      personBatted = false;
+      personAt = millis() + LEAD_MS + ENTRY_MS + PERSON_WAIT_MS;
+    }
   } else if (trip.from === myPanel) {
     anim = { kind: 'exit', dir: dir, start: millis(), dur: EXIT_MS };
   }
@@ -441,6 +564,9 @@ function mousePressed() {
   if (millis() < readyAt) return false;
   if (tripBusy || anim) return false;
   if (popAt && millis() >= popAt) return false;   // the balloon is gone
+
+  // The person sends the balloon on by itself; a tap would race the swing.
+  if (myPanel === PERSON_PANEL && personAt) return false;
 
   sendBalloon(mouseX < width / 2 ? -1 : 1);
   return false;
@@ -569,7 +695,10 @@ function drawDebug() {
     'anim ' + (anim ? anim.kind : '-') +
       '  balloon ' + (balloonStrip ? 'ok' : '-') +
       '  cat ' + (myPanel === CAT_PANEL ? (catStrip ? 'ok' : '-') : 'n/a'),
-    'claimed ' + (claims || '-') +
+    'person ' + (myPanel === PERSON_PANEL
+      ? (personStrip ? 'ok ' : '- ') + (personAt ? 'swing d' + personDir : 'stand')
+      : 'n/a') +
+      '  claimed ' + (claims || '-'),
       '  phones ' + phoneCount() +
       '  forced ' + FORCED_PANEL
   ];
