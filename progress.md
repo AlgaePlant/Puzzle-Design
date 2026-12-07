@@ -1,122 +1,147 @@
 # Progress
 
-Last updated: Thu Nov 26 2026
+Last updated: Mon Dec 07 2026
 
 ## Where things are
 
-- `plan.md` — Playtest 1: three steps. Step 1 (join + panel claim) and
-  Step 2 (four independent loops) are marked **(done)**; Step 3 is the
-  playtest itself, which has now been run (see below) but is not marked in
-  `plan.md` yet. Manual pairing and the visitor crossing are parked under
-  "Later".
-- `sketch.js` — the Playtest 1 build: room join, panel claim (1–4), four
-  looping panels, and a panel-name label that fades out. No pairing, no
-  visitor, no tap handling beyond the join overlay.
-- `index.html` — p5 2.2.3, compatibility `preload.js` shim, p5-phone 1.16.1,
-  full-screen canvas, no other UI. Loads `sketch.js?v=playtest1`.
-- `together/` — the user's Share example, unchanged. Source of the class host
-  `https://p5-phone-share.npuckett.workers.dev` and room `a1-ridge`.
-- `style.css` is unused.
-- No framed animations are in the repo yet: there is no `assets/` folder.
-  The Playtest 2 art has to be exported and added before the first step can
-  be built.
-- Working tree is clean, committed up to `93dfdcd play test 1 progress
-  added`. `references/mockup.png` is back in place (it had been deleted in
-  the working tree; `plan.md`'s References table lists it).
+- `plan.md` — Playtest 2 is Steps 4–7. Steps 4, 5 and 6 are **(done)**;
+  Step 7 (the playtest itself) has not been run. "Later" holds manual
+  pairing, the visitor crossing, automatic proximity, and cat-hears-the-pop.
+- `sketch.js` — the Playtest 2 build: room join, panel claim (1–4), four
+  framed panels (**balloon · cat · cactus · person**), a balloon that crosses
+  one seam when a player taps that side of the screen, the cat's reaction,
+  the cactus pop, and the reset. Plus two testing switches, `?panel=N` and
+  `?debug` (see the end).
+- `index.html` — p5 2.2.3, compatibility shim, p5-phone 1.16.1.
+  **It still loads `sketch.js?v=playtest2`, the same URL the phone cached for
+  the step 5 build.** Bump it to `playtest3` before the playtest or the phone
+  can serve the old script, which looks like "the animations don't play".
+- `assets/` — your exports (2732 × 2048 GIFs and PNGs), the phone-sized
+  stills (`panel-cactus.png`, `panel-person.png`), the two frame strips
+  (`balloon-strip.png` 8 frames, `cat-strip.png` 5 frames) and
+  `strips.json`, which holds each strip's frame grid and its anchor in panel
+  coordinates.
+- `panel-balloon.png` and `panel-cat.png` are no longer used: panels 1 and 2
+  are drawn from the strips now. They are kept as a reference.
+- Working tree is clean, committed up to `e3ac5dc build step 6`.
 
 ## What works, and how it was checked
 
-- **Room join** — tap-to-join overlay, desktop QR, status dot with phone
-  count. Checked in the in-app browser: page loads with no console errors,
-  the tap joins (`shareStatus` = connected), the canvas draws.
-- **Panel claim** — phones claim a free number in `shared.panels`
-  (first free, 250–1200 ms random delay), stale entries pruned every 3 s.
-  Checked in the browser: the phone claimed panel 1 and wrote it to the
-  shared map.
-- **Panels 1–4** — walking (4.5 s), reacting (3.6 s), falling (2.6 s, drops
-  through the panel), running (2.2 s, leaning forward). Each on its own
-  clock; shared line weight, figure height and ground line. Checked on your
-  three phones (walking, reacting, falling all looping) and in the laptop
-  browser (running, plus the others during development).
-- **Panel name** — "1 · walking" style label under the status line, fades
-  after ~4.5 s.
-- **Playtest 1 (four phones, in person)** — the page and the Share server
-  behaved normally throughout; all four phones joined, claimed different
-  panels, and looped without breaking. Players did assemble the panels into
-  a comic sequence. But they assembled it once and stopped: no one tried a
-  different order, and no one talked about what the story might be.
-- **Stale-cache incident** — a laptop tab kept running the pre-rewrite
-  script, so the Pair pill was still drawn and `typeof onPairTap` returned
-  `"function"` even though the source no longer had it. Not a code fault:
-  the page had never been reloaded. `index.html` now loads
-  `sketch.js?v=playtest1`, and the pill disappeared after a real reload.
-  Remember this if a screen ever behaves like an older build: reload first,
-  then suspect the code.
+- **Room join and panel claim** — verified on phones in Playtest 1, and in
+  the in-app browser since. The room hands each phone a different panel.
+- **Claim restore after a phone hides its page** — a phone leaves the room
+  when its screen locks or the app is switched, and the room prunes its
+  panel. It now re-registers on reconnect unless another phone has taken the
+  number. This was the fix that made tapping work again after a screen lock;
+  checked by wiping `shared.panels` and watching the entry return.
+- **Four stills** — checked on your phones: the balloon and cat sizes were
+  right; the cactus and person were resized to 2/3 of the panel height and
+  checked in a phone-accurate composite.
+- **One seam, aimed by tap** — checked on your phones: tapping the right half
+  sends the balloon to the next phone; it leaves one edge and enters the far
+  edge of the neighbour, with the receiver waiting 120 ms.
+- **Cat reaction** — checked in the browser: arrival starts the sequence
+  (5 frames forward at 170 ms, hold 1 s, then the frames run backwards over
+  400 ms). Verified at frame 3 and back at sitting. **Not yet checked on a
+  phone.**
+- **Cactus pop and reset** — checked in the browser: 180 ms beat after
+  arrival, a 360 ms burst in the balloon colour, then at 2.6 s the room puts
+  a fresh balloon back on panel 1 with no animation. **Not yet checked on a
+  phone.**
+- **No console errors** in any of the three tabs during the step 6 check.
 
 ## Known limitations
 
-- Reloading a phone can give it a different panel (the claim is per
-  connection; persistence is not built).
-- A fifth phone in the room repeats panel 1.
-- The QR card only appears on a laptop.
-- If the tunnel is slow, joining takes a few seconds; the status dot stays
-  grey until it connects.
-- Rearranging the phones currently has no visible consequence: each panel
-  loops in isolation, so a swap changes nothing on screen.
+- **No position sensing.** The tap chooses the direction; the table does not.
+  Swapping two phones changes which drawing is where, but not where the
+  balloon goes. This is the open design question, not a bug.
+- **The person panel does nothing.** It is scenery in this round.
+- **Only the holder can tap**, so whoever holds the balloon narrates. Three
+  players can end up watching one player.
+- **The cat holds the balloon after reacting.** If the cat's player does not
+  realise they can pass it on, the trip stalls there.
+- **A phone that leaves mid-trip** takes the balloon with it until it comes
+  back or another phone claims that panel.
+- **The reset always targets panel 1**, even if no phone holds panel 1.
+- **The float's bob is large** (~16% of the screen height). The 0.16 lift
+  clears the cat's head at frame 0, but at the bottom of the bob the balloon
+  drifts onto the head. Either raise the lift or re-cut the strip with the
+  frames aligned.
+- **Panel numbers follow join order**, so which player gets the balloon
+  changes per session. Write the mapping down before a playtest.
+- A fifth phone repeats panel 1. The QR card only appears on a laptop.
+- Assets are already cropped at panel scale. Regenerating them is outside
+  the repo (the generator scripts lived in the temp folder): re-writing
+  `strips.json` means re-writing the strips too, or the art will land in the
+  wrong place.
 
 ## Decisions made this round
 
-- **Playtest 1 tests four independent panels only.** No pairing, no
-  cross-phone movement. Players rearrange the phones by hand.
-- **The room and QR stay**, because they hand each phone a different panel
-  automatically.
-- **Playtest 1 panels stayed code-drawn.** Four hand-drawn loops were
-  already written, and with 40 minutes before the playtest four mismatched
-  drawings would have tested "what do these pictures show" instead of "does
-  the order change the story".
-- **Correction: p5 2.2.3 does animate GIFs.** An earlier version of this note
-  said p5 decodes only the first frame. That is wrong for the build in
-  `index.html`: `loadImage()` decodes every GIF frame and exposes
-  `numFrames()`, `setFrame()`, `pause()`, `play()` and `reset()`, so a GIF
-  can be held on a still frame and triggered on demand. Animated WebP and
-  APNG still draw one frame only, and video is the wrong tool (no reliable
-  freeze or seek on iOS). A GIF decodes all its frames into memory at once
-  (width × height × 4 × frames), so keep the frames small. Playtest 2 uses
-  framed animations; see What's next.
+- **Framed animations replace the code-drawn panels.** The still is frame 0,
+  so "waiting" and "reacting" share one drawing.
+- **Tap the left half to send the balloon left, the right half to send it
+  right.** No arrow and no number on screen; the tap is the input.
+- **p5 2.2.3 does animate GIFs** (`numFrames`, `setFrame`, `pause`, `play`),
+  but the uploads were 2732 × 2048: 179 MB and 112 MB decoded. They were cut
+  into strips at panel scale instead — 10.2 MB for the balloon, 8.2 MB for
+  the cat, about 19 MB per phone at worst.
+- **The pop is drawn in code**, because there is no pop art.
+- **The cat sits back up** after a second instead of holding the crouch.
+- **Automatic proximity is not in this round.** Assessed: declared order on
+  the laptop (1–2 h, must be re-declared after a swap), per-phone neighbour
+  picking (tedious, easy to misroute), accelerometer bump (flaky), laptop
+  camera reading the row (half a day, the only automatic option), acoustic
+  distance matrix (research). BLE is not available in iOS Safari.
+- **Finish Playtest 2 as built before adding order detection.** The playtest
+  is what says whether position is worth the work.
 
 ## What's next
 
-1. **Playtest 1 result: arrangement was not explored.** Two likely reasons,
-   neither tested yet: (a) the "1 · walking" label announces an order, so
-   the numeric arrangement looks intended and finished; (b) swapping two
-   phones produces no visible change, so rearranging has no payoff. The
-   silence about story may also be the absence of a prompt — nobody asked a
-   player to read the sequence out loud.
-2. **Playtest 2 is decided, not built.** Four phones, framed animations, no
-   proximity. A floating balloon is the only panel that takes a tap; a cat
-   plays its reaction when the balloon arrives; a cactus pops the balloon; a
-   person stays a still. Every panel holds a still frame until it is
-   triggered. Whoever holds the balloon can pass it on, and it bounces back
-   at the end of the chain. Direction is chosen by the player: **tap the
-   left half of the screen to send the balloon left, the right half to send
-   it right.** No arrow and no number on screen. "Cat hears the pop" is
-   parked.
-   Honest scope: the tap chooses the order, the table does not. Physical
-   arrangement only changes whether a crossing looks continuous.
-3. Fix only what broke. Nothing broke in Playtest 1, so no bug-fix round is
-   owed.
-4. After that, pick from `plan.md`'s "Later": manual pairing (code exists in
-   `31572c2` / `c0e64b3`), the tap-to-pass visitor, or automatic proximity.
-5. Asset route for Playtest 2: one GIF per state is the least work, because
-   p5 2.2.3 already gives frame control (`setFrame(0)` for the still,
-   `play()` to trigger). A PNG sprite strip is the fallback if GIF's 256
-   colours dither the art; `await loadImage(...)` in `async setup()` (p5 2
-   has no `preload()`). Either way, every frame in a state needs the same
-   pixel box and anchor, and the still should be frame 0, or the panel jumps
-   when the animation starts.
+1. **Bump `?v=playtest2` to `playtest3`** and deploy, then hard-reload the
+   phones. Without it the phone may run the step 5 script and the cat will
+   not move.
+2. **Run Playtest 2.** One instruction only: "these four phones are one
+   picture, play with them." Nothing about tapping.
+3. **Watch for, in order:** time to the first unprompted tap; whether anyone
+   realises only the holder can send it; whether the cat's player notices the
+   reaction and passes the balloon on; whether anyone aims at the cactus on
+   purpose; whether the balloon ever goes left; whether anyone moves a phone
+   and expects the balloon to follow; whether anyone mentions the person.
+4. **Ask afterwards, open first:** "what just happened?", "tell me the story
+   of the balloon", "did you expect it to go to that phone?", "if the phones
+   could tell where each other are, what would you try?".
+5. **Decision rules:** no unprompted tap → the still is not inviting enough;
+   pop once then stop → one interaction is not enough payoff; trip stalls at
+   the cat → the pass-on rule is not legible; someone moves a phone expecting
+   the balloon to follow → proximity is the next step.
+6. **If position turns out to matter**, build the declared order first
+   (laptop shows four slots, players drag the icons into the row). The camera
+   version is the one that makes moving a phone actually count, and the one
+   worth the half-day once the design is proven.
+7. **Parked:** cat hears the pop (the reaction must look different from the
+   balloon reaction, or it reads as random), manual pairing, the visitor
+   crossing.
+
+## Testing switches
+
+- `?panel=1` … `?panel=4` forces that phone to claim a panel, so one phone
+  can be walked through all four. Add it to the URL; it survives the Share
+  parameters. Off by default.
+- `?debug` prints a grey block at the bottom left: panel, where the balloon
+  is, whether this phone holds it, the animation, whether the strips loaded,
+  the claimed panels and the phone count. This is how a phone without a
+  console gets checked.
+- Remember the stale-cache rule: if a screen behaves like an older build,
+  reload it before suspecting the code. This has cost two sessions already.
 
 ## How to run
 
-`npm run phone` (cloudflared tunnel + QR), or with Live Server already on
-port 5500. Each phone scans the same code and taps to join; each should show
-a different panel.
+`npm run phone` (needs `cloudflared` on the PATH:
+`winget install --id Cloudflare.cloudflared`, then a new terminal), or Live
+Server on port 5500 for laptop-only checks, or the pushed GitHub Pages site
+at `https://algaeplant.github.io/Puzzle-Design/` — which serves only what is
+committed, so the working tree and the phone can disagree.
+
+Each phone scans the QR and taps to join; each should show a different panel.
+The terminal QR carries the bare address; the QR card inside the page carries
+the current URL, including `?panel=` and `?debug`.

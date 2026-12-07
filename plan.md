@@ -117,7 +117,7 @@ Step 5: One seam, aimed by tap (done)
 - Check: The crossing has no gap or stutter at the seam, left and right both
   work, and the balloon never disappears.
 
-Step 6: Cat and cactus
+Step 6: Cat and cactus (done)
 
 - Input: Taps that steer the balloon into the cat or the cactus.
 - Transformation: When the balloon arrives at the cat, the cat plays its
