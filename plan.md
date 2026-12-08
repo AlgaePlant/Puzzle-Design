@@ -148,13 +148,15 @@ Step 8: The person bats the balloon
   is now balloon · cat · person · cactus (panels 1–4 in order). The cactus
   used to sit third and pop on arrival, which made the fourth panel
   unreachable. When the balloon lands on the person, they wait a beat, swing,
-  and at the hit send it on the way they are facing: to the next phone if
-  there is one, back the way it came if not.
+  and the moment the hand is at the top of the swing the balloon is sent on
+  the way they are facing: to the next phone if there is one, back the way it
+  came if not. The figure is drawn at 2.15× the sheet so the raised hand
+  reaches the balloon.
 - Output: A four-beat trip — balloon, cat reacts, person bats, cactus pops —
   with the person passing the balloon along instead of holding it.
 - Fallback: Same on the laptop.
-- Check: the swing is unmistakable on a phone; the balloon leaves as the hand
-  reaches the edge; the person is reachable at all; the second phone still
+- Check: the swing is unmistakable on a phone; the hand meets the balloon at
+  the top of the swing; the person is reachable at all; the second phone still
   gets the cat and the fourth still gets the cactus.
 
 Later (parked, not built now)
