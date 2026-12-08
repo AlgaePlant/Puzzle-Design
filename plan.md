@@ -181,18 +181,20 @@ Step 10: The cat plays with the balloon
 
 - Input: A tap on the left or right half of the cat's panel, while the
   balloon is resting there.
-- Transformation: The reaction on arrival stays. The tap starts the new
-  playing-with-the-balloon strip and releases the balloon at once in the
-  tapped direction, so the strip runs alongside the departure rather than
-  before it. Until the strip is in `assets/`, the tap still sends the balloon,
-  just without the second animation. The balloon comes to rest at the raised
-  claw rather than at the shared float height, which needs a rest point per
-  panel.
+- Transformation: The cat's art is a playing strip now: frame 0 is the cat at
+  rest, frames 1-5 are the swat. The arrival still plays the swat. A tap
+  starts the swat again and releases the balloon at once in the tapped
+  direction, so the swat plays over the departure instead of holding it up.
 - Output: The cat can pass the balloon either way, so the cat and the person
   can trade it before anyone sends it to the cactus.
 - Fallback: Same on the laptop.
-- Check: the balloon touches the claw; the reaction still plays on arrival;
-  the playing strip does not cut the flight short.
+- Check: the swat is unmistakable; the balloon is away on the tap, not after
+  the swat finishes; a tap while the cat is swatting sends the balloon without
+  restarting the swat; the cat settles back to its resting pose.
+- Not in this step: the balloon still floats above the cat rather than
+  resting at its paw. Resting centre is around panel y 567 with its lowest
+  edge near 673, while the paw only reaches about 810, so touching it means a
+  rest point per panel and a vertical drift during each crossing.
 
 Later (parked, not built now)
 

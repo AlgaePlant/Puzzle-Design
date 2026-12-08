@@ -78,8 +78,11 @@ const BALLOON_LIFT = 0.16;
 /* Frame timings. The source GIFs run at 170 ms a frame. */
 const BALLOON_FRAME_MS = 170;
 const CAT_FRAME_MS = 170;
-const CAT_HOLD_MS = 1000;    // stays crouched before sitting back up
-const CAT_BACK_MS = 400;     // reversed frames, slow enough to read
+
+/* Frame 0 of the cat strip is the cat at rest; frames 1-5 are the swat. The
+   arrival plays them once, and so does a tap that sends the balloon on. */
+const CAT_REACT_FIRST = 1;
+const CAT_REACT_LAST = 5;
 
 /* The person bats the balloon on: quicker than the cat, because it is a pass
    and not a pause. The sheet reads right to left (standing on the right, the
@@ -200,26 +203,16 @@ function drawCat() {
   drawStrip(stripData.cat, catStrip, catFrame(), 0, 0);
 }
 
-/* Sit, crouch, lunge, hold the pose, then the frames run backwards so the
-   cat sits back up instead of cutting. */
+/* The cat sits on frame 0 and plays the swat once, then settles back to 0. */
 function catFrame() {
   const meta = stripData && stripData.cat;
   if (!meta) return 0;
   if (!catReactAt) return 0;
 
-  const t = millis() - catReactAt;
-  const last = meta.frames - 1;
-  const forward = meta.frames * CAT_FRAME_MS;
+  const step = floor((millis() - catReactAt) / CAT_FRAME_MS);
+  const swat = CAT_REACT_LAST - CAT_REACT_FIRST + 1;
 
-  if (t < forward) return floor(t / CAT_FRAME_MS);
-
-  const hold = t - forward;
-  if (hold < CAT_HOLD_MS) return last;
-
-  const back = hold - CAT_HOLD_MS;
-  if (back < CAT_BACK_MS) {
-    return last - floor(back / (CAT_BACK_MS / meta.frames));
-  }
+  if (step < swat) return constrain(CAT_REACT_FIRST + step, 0, meta.frames - 1);
 
   catReactAt = 0;
   return 0;
@@ -305,6 +298,16 @@ function startPersonSwing(dir) {
   personDir = dir;
   personBatted = false;
   personAt = millis();
+}
+
+/* The cat swats the balloon away: the tap is the release, so the swat plays
+   over the departure instead of holding it up. If the cat is already swatting
+   (it does, when the balloon lands) the swat carries on rather than restarting. */
+function startCatPlay(dir) {
+  if (!holdsBalloon()) return;
+
+  if (!catReactAt) catReactAt = millis();
+  sendBalloon(dir);
 }
 
 /* The release: the balloon leaves the way the swing is facing. If that phone
@@ -568,10 +571,12 @@ function mousePressed() {
 
   const dir = mouseX < width / 2 ? -1 : 1;
 
-  // The person sends the balloon with a swing of its own; every other panel
-  // passes it on directly.
+  // The person and the cat send the balloon with an action of their own;
+  // the balloon panel passes it on directly.
   if (myPanel === PERSON_PANEL) {
     startPersonSwing(dir);
+  } else if (myPanel === CAT_PANEL) {
+    startCatPlay(dir);
   } else {
     sendBalloon(dir);
   }
@@ -700,7 +705,9 @@ function drawDebug() {
       '  hold ' + (holdsBalloon() ? 'yes' : 'no'),
     'anim ' + (anim ? anim.kind : '-') +
       '  balloon ' + (balloonStrip ? 'ok' : '-') +
-      '  cat ' + (myPanel === CAT_PANEL ? (catStrip ? 'ok' : '-') : 'n/a'),
+      '  cat ' + (myPanel === CAT_PANEL
+        ? (catStrip ? 'ok f' : '- f') + catFrame()
+        : 'n/a'),
     'person ' + (myPanel === PERSON_PANEL
       ? (personStrip ? 'ok ' : '- ') +
         (personAt ? 'swing d' + personDir + ' f' + personFrame() : 'stand f' + personFrame())

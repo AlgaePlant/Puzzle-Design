@@ -29,27 +29,13 @@
                            ]
                 },
     "cat":  {
-                "file":  "cat-strip.png",
-                "frames":  5,
-                "cols":  4,
-                "w":  823,
-                "h":  496,
-                "x":  133,
-                "y":  711,
-                "bx":  [
-                           455,
-                           438,
-                           455,
-                           453,
-                           468
-                       ],
-                "by":  [
-                           1017,
-                           1026,
-                           1028,
-                           1020,
-                           1028
-                       ]
+                "file":  "cat-play-strip.png",
+                "frames":  8,
+                "cols":  8,
+                "w":  590,
+                "h":  380,
+                "x":  270,
+                "y":  750
             },
     "person":  {
                    "file":  "person_animation.jpg",
