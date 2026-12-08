@@ -85,10 +85,9 @@ const CAT_BACK_MS = 400;     // reversed frames, slow enough to read
    and not a pause. The sheet reads right to left (standing on the right, the
    hit on the left), so the frames play backwards from the last one. */
 const PERSON_FRAME_MS = 110;
-const PERSON_BAT_FRAME = 1;    // sheet frame with the hand at its highest
+const PERSON_BAT_FRAME = 0;    // sheet frame the balloon leaves on: the follow-through
 const PERSON_HOLD_MS = 650;    // the hit pose, so the hit reads
 const PERSON_BACK_MS = 600;    // reversed frames, back to standing
-const PERSON_WAIT_MS = 200;    // a beat after the balloon lands
 const POP_DELAY_MS = 180;    // a beat after landing, so the arrival reads
 const POP_MS = 360;          // the burst itself
 const RESET_AFTER_POP_MS = 2600;  // then a fresh balloon on panel 1
@@ -280,8 +279,8 @@ function personFrame() {
   return rest;
 }
 
-/* The bat itself, fired the moment the hand is at its highest: the balloon
-   leaves while the arm is still coming down, so the swing follows it. */
+/* The bat itself, fired the moment the follow-through is on screen: the
+   balloon leaves while the arm is coming down, so the swing follows it. */
 function tickPerson() {
   if (myPanel !== PERSON_PANEL || !personAt) return;
 
@@ -295,13 +294,24 @@ function tickPerson() {
   }
 }
 
-/* The bat itself: the balloon leaves the way the person is facing. If that
-   phone has gone in the meantime, it goes back the way it came. */
+/* A tap asks for a direction; the swing does the sending. No swing when the
+   balloon is elsewhere, when one is already running, or when there is no
+   phone on that side. */
+function startPersonSwing(dir) {
+  if (personAt) return;
+  if (!holdsBalloon()) return;
+  if (!panelClaimed(myPanel + dir)) return;
+
+  personDir = dir;
+  personBatted = false;
+  personAt = millis();
+}
+
+/* The release: the balloon leaves the way the swing is facing. If that phone
+   has gone since the tap, the balloon stays put until someone taps again. */
 function batBalloon() {
-  const onward = myPanel + personDir;
-  const back = myPanel - personDir;
-  const to = panelClaimed(onward) ? onward : (panelClaimed(back) ? back : 0);
-  if (!to) return;   // alone here: the balloon just stays, and a tap can send it
+  const to = myPanel + personDir;
+  if (!panelClaimed(to)) return;
 
   tripBusy = true;
   busyAt = millis();
@@ -518,16 +528,6 @@ function readTrip() {
 
   if (trip.to === myPanel) {
     anim = { kind: 'entry', dir: dir, start: millis() + LEAD_MS, dur: ENTRY_MS };
-
-    // The person waits for the balloon to land, then swings at it. The swing
-    // faces the way the balloon will leave, which is onwards if there is a
-    // phone there and back the way it came if there is not.
-    if (myPanel === PERSON_PANEL) {
-      const onward = panelClaimed(myPanel + dir);
-      personDir = onward ? dir : (panelClaimed(myPanel - dir) ? -dir : dir);
-      personBatted = false;
-      personAt = millis() + LEAD_MS + ENTRY_MS + PERSON_WAIT_MS;
-    }
   } else if (trip.from === myPanel) {
     anim = { kind: 'exit', dir: dir, start: millis(), dur: EXIT_MS };
   }
@@ -566,10 +566,15 @@ function mousePressed() {
   if (tripBusy || anim) return false;
   if (popAt && millis() >= popAt) return false;   // the balloon is gone
 
-  // The person sends the balloon on by itself; a tap would race the swing.
-  if (myPanel === PERSON_PANEL && personAt) return false;
+  const dir = mouseX < width / 2 ? -1 : 1;
 
-  sendBalloon(mouseX < width / 2 ? -1 : 1);
+  // The person sends the balloon with a swing of its own; every other panel
+  // passes it on directly.
+  if (myPanel === PERSON_PANEL) {
+    startPersonSwing(dir);
+  } else {
+    sendBalloon(dir);
+  }
   return false;
 }
 
@@ -697,7 +702,8 @@ function drawDebug() {
       '  balloon ' + (balloonStrip ? 'ok' : '-') +
       '  cat ' + (myPanel === CAT_PANEL ? (catStrip ? 'ok' : '-') : 'n/a'),
     'person ' + (myPanel === PERSON_PANEL
-      ? (personStrip ? 'ok ' : '- ') + (personAt ? 'swing d' + personDir : 'stand')
+      ? (personStrip ? 'ok ' : '- ') +
+        (personAt ? 'swing d' + personDir + ' f' + personFrame() : 'stand f' + personFrame())
       : 'n/a') +
       '  claimed ' + (claims || '-'),
       '  phones ' + phoneCount() +

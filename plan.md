@@ -159,6 +159,41 @@ Step 8: The person bats the balloon
   the top of the swing; the person is reachable at all; the second phone still
   gets the cat and the fourth still gets the cactus.
 
+Step 9: The person is aimed by the player
+
+- Input: A tap on the left or right half of the person's panel, while the
+  balloon is resting there.
+- Transformation: The person no longer swings on arrival; the balloon lands
+  and waits. The tap chooses the direction, the swing plays mirrored to match
+  it, and the room is written only when the swing reaches its follow-through
+  frame (sheet frame 0), so the balloon leaves because of the swing and not
+  because of the tap. Left is panel − 1, right is panel + 1: numbers, not
+  where the phone sits on the table.
+- Output: The balloon can go back and forth between the person and the cat as
+  often as the players keep sending it there, and only reaches the cactus when
+  the person's player chooses right.
+- Fallback: Same on the laptop.
+- Check: the balloon never leaves before the follow-through; a tap during the
+  swing, during a flight, or toward a side with no phone does nothing; ten
+  round trips leave nothing stuck.
+
+Step 10: The cat plays with the balloon
+
+- Input: A tap on the left or right half of the cat's panel, while the
+  balloon is resting there.
+- Transformation: The reaction on arrival stays. The tap starts the new
+  playing-with-the-balloon strip and releases the balloon at once in the
+  tapped direction, so the strip runs alongside the departure rather than
+  before it. Until the strip is in `assets/`, the tap still sends the balloon,
+  just without the second animation. The balloon comes to rest at the raised
+  claw rather than at the shared float height, which needs a rest point per
+  panel.
+- Output: The cat can pass the balloon either way, so the cat and the person
+  can trade it before anyone sends it to the cactus.
+- Fallback: Same on the laptop.
+- Check: the balloon touches the claw; the reaction still plays on arrival;
+  the playing strip does not cut the flight short.
+
 Later (parked, not built now)
 
 - Manual pairing A/B — built, works, code is parked.
