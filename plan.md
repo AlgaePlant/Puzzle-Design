@@ -196,6 +196,26 @@ Step 10: The cat plays with the balloon
   edge near 673, while the paw only reaches about 810, so touching it means a
   rest point per panel and a vertical drift during each crossing.
 
+Step 11: The row is shown, not described
+
+- Input: Nothing. This runs when a phone joins, and when the balloon comes to
+  rest.
+- Transformation: Every panel wears its number permanently in the bottom
+  corner; the number is what the balloon follows, so it is information, not
+  decoration, and it reverses the Playtest 1 decision to hide it. For the
+  first half minute a card at the bottom shows four slots with the phone's own
+  slot filled and the line "one picture · put your phones in this order", then
+  fades to leave the corner number. The first time the room holds four
+  panels, the four numbers light in turn — 1, 2, 3, 4 — so the order is
+  demonstrated rather than described. That count-in runs once per session, not
+  once per reconnection.
+- Output: Players know which phone goes where without being told, and see the
+  four panels as one picture rather than four strangers.
+- Fallback: Same on the laptop.
+- Check: four phones show four different numbers; the card fades after thirty
+  seconds; the count-in runs once and does not restart when a phone leaves and
+  rejoins.
+
 Later (parked, not built now)
 
 - Manual pairing A/B — built, works, code is parked.

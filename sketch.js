@@ -91,6 +91,14 @@ const PERSON_FRAME_MS = 110;
 const PERSON_BAT_FRAME = 0;    // sheet frame the balloon leaves on: the follow-through
 const PERSON_HOLD_MS = 650;    // the hit pose, so the hit reads
 const PERSON_BACK_MS = 600;    // reversed frames, back to standing
+
+/* The row: every panel wears its number permanently, because the number is
+   what the balloon follows. The line-up strip says where that number sits in
+   the row and fades; the count-in lights the four panels in order once the
+   room is full. */
+const LINEUP_MS = 30000;      // how long the line-up strip stays
+const LINEUP_FADE_MS = 1500;  // its last moment, fading out
+const ROW_STEP_MS = 500;      // each panel's turn in the count-in
 const POP_DELAY_MS = 180;    // a beat after landing, so the arrival reads
 const POP_MS = 360;          // the burst itself
 const RESET_AFTER_POP_MS = 2600;  // then a fresh balloon on panel 1
@@ -127,6 +135,10 @@ let personAt = 0;         // when the swing started, 0 when standing
 let personDir = 1;        // the way the swing faces: where the balloon goes
 let personBatted = false; // the swing has already sent the balloon on
 
+let joinedAt = 0;         // when this phone claimed its panel
+let sawUnstarted = false; // we were here before the row was full
+let rowFullAt = 0;        // when the count-in started on this phone
+
 async function setup() {
   createCanvas(windowWidth, windowHeight);
   textFont('system-ui');
@@ -139,7 +151,8 @@ async function setup() {
     app: 'moveable-panels',
     shared: {
       panels: {},                               // who shows which panel
-      balloon: { from: 0, to: 1 }               // resting on panel 1, no trip yet
+      balloon: { from: 0, to: 1 },              // resting on panel 1, no trip yet
+      started: false                            // set once all four panels are here
     },
     me: { name: wanted || random(NAMES) }
   });
@@ -165,10 +178,13 @@ function draw() {
   readTrip();
   tickReset();
   tickPerson();
+  tickRow();
 
   drawMyPanel();
   drawStatus();
   drawPanelName();
+  drawLineup();
+  drawPanelNumber();
   drawDebug();
 }
 
@@ -634,6 +650,7 @@ function claimPanel() {
 
   myPanel = n;
   labelAt = millis();
+  joinedAt = millis();
   readyAt = millis() + 1200;
   claimWriteAt = millis();
   shareSet('panels', Object.assign({}, map, { [window.shareClientId]: n }));
@@ -674,8 +691,9 @@ function phoneCount() {
   return 1 + others;
 }
 
-/* The panel's name, faded in for a few seconds and then gone. No number:
-   the number announced an order in Playtest 1. */
+/* The panel's name, faded in for a few seconds and then gone. The number
+   beside it stays: the number is the panel's place in the row, and the
+   balloon follows it. */
 function drawPanelName() {
   if (!myPanel || !labelAt) return;
 
@@ -690,6 +708,121 @@ function drawPanelName() {
   textAlign(LEFT, CENTER);
   textSize(13 * s);
   text(PANEL_NAMES[myPanel], 34 * s, 54 * s);
+}
+
+/* The panel number, permanent and quiet in the bottom corner. It is the only
+   thing telling players where their phone belongs in the row, so it stays for
+   the whole session. */
+function drawPanelNumber() {
+  if (!myPanel) return;
+
+  const s = min(width / 390, height / 700);
+  const pulse = pulseLevel();
+  const a = 0.42 + 0.58 * pulse;
+  const size = 38 * s * (1 + 0.4 * pulse);
+
+  noStroke();
+  fill(34, 34, 34, 255 * a);
+  textAlign(RIGHT, BOTTOM);
+  textSize(size);
+  text(myPanel, width - 18 * s, height - 14 * s);
+}
+
+/* Four slots in a row with the one you are holding filled, for the first half
+   minute. After that the corner number carries the same information. */
+function drawLineup() {
+  if (!myPanel || !joinedAt) return;
+
+  const age = millis() - joinedAt;
+  if (age > LINEUP_MS) return;
+
+  const a = age < LINEUP_MS - LINEUP_FADE_MS
+    ? 1
+    : constrain((LINEUP_MS - age) / LINEUP_FADE_MS, 0, 1);
+  const s = min(width / 390, height / 700);
+  const box = 30 * s;
+  const gap = 10 * s;
+  const x0 = (width - (4 * box + 3 * gap)) / 2;
+  const y = height - 150 * s;
+  const caption = 'one picture · put your phones in this order';
+
+  // A soft plate, so the row reads over the drawing instead of on top of it.
+  textSize(13 * s);
+  const plateW = max(4 * box + 3 * gap, textWidth(caption)) + 36 * s;
+  noStroke();
+  fill(255, 255, 255, 225 * a);
+  rect((width - plateW) / 2, y - 34 * s, plateW, box + 48 * s, 12 * s);
+
+  stroke(140, 140, 140, 190 * a);
+  strokeWeight(1.5 * s);
+  textAlign(CENTER, CENTER);
+  textSize(15 * s);
+
+  for (let i = 1; i <= 4; i++) {
+    const x = x0 + (i - 1) * (box + gap);
+    const mine = i === myPanel;
+
+    if (mine) {
+      noStroke();
+      fill(52, 52, 52, 235 * a);
+      rect(x, y, box, box, 5 * s);
+      fill(255, 255, 255, 245 * a);
+    } else {
+      noFill();
+      stroke(140, 140, 140, 190 * a);
+      rect(x, y, box, box, 5 * s);
+      fill(140, 140, 140, 220 * a);
+    }
+    text(i, x + box / 2, y + box / 2 + 1 * s);
+  }
+
+  noStroke();
+  fill(120, 120, 120, 220 * a);
+  textAlign(CENTER, CENTER);
+  textSize(13 * s);
+  text(caption, width / 2, y - 20 * s);
+}
+
+/* The count-in: once the room first holds four panels, each panel's number
+   brightens in turn, 1 then 2 then 3 then 4, so the row is shown rather than
+   described. Once per session, not once per reconnection. */
+function tickRow() {
+  if (!window.shareConnected || !myPanel) return;
+
+  const started = !!(window.shared && window.shared.started);
+
+  if (!started) {
+    sawUnstarted = true;
+    if (claimedCount() >= 4) shareSet('started', true);
+    return;
+  }
+
+  if (sawUnstarted) {
+    sawUnstarted = false;
+    rowFullAt = millis();
+  }
+}
+
+/* 0..1: how brightly this panel's number should burn during the count-in. */
+function pulseLevel() {
+  if (!rowFullAt) return 0;
+
+  const t = millis() - rowFullAt;
+  const span = 4 * ROW_STEP_MS;
+  if (t > span) { rowFullAt = 0; return 0; }
+
+  const centre = (myPanel - 1) * ROW_STEP_MS + ROW_STEP_MS / 2;
+  return constrain(1 - abs(t - centre) / (ROW_STEP_MS / 2), 0, 1);
+}
+
+/* How many different panel numbers the room is showing. */
+function claimedCount() {
+  const map = (window.shared && window.shared.panels) || {};
+  const seen = [];
+  for (const id in map) {
+    if (seen.indexOf(map[id]) < 0) seen.push(map[id]);
+  }
+  return seen.length;
 }
 
 /* ?debug: what this phone believes, for a phone with no console. */
